@@ -59,7 +59,7 @@ h1,h2,p{margin:0}
 .kk h1{font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.12;display:flex;gap:14px;align-items:center;margin-bottom:16px}.kk h1 .pk{width:26px;height:26px;border-width:2.5px}
 label.chip{cursor:pointer}
 .arten{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}
-.ze{display:flex;gap:14px;border-bottom:1.5px solid var(--linie);min-height:58px}.ze:has(+.kn),.ze:has(+.fehler),.ze:has(+datalist+.kn){border-bottom:0}
+.ze{display:flex;gap:14px;border-bottom:1.5px solid var(--linie);min-height:58px}.ze:has(+.kn),.ze:has(+.fehler){border-bottom:0}
 .zn{width:96px;flex:none;color:var(--mut);line-height:24px;padding-top:17px}.zi{flex:1;min-width:0}.zi p{padding-top:16px;line-height:1.5}
 .zi>input,.zi>textarea{display:block;width:100%;font-size:18px;line-height:24px;min-height:56px;padding:16px 0;border:0;background:none;resize:none;border-radius:4px;outline-offset:0}
 .zi>input:focus-visible,.zi>textarea:focus-visible{outline:0;box-shadow:0 2px 0 var(--ink)}
@@ -69,6 +69,8 @@ label.chip{cursor:pointer}
 .chip[aria-pressed=true]{background:var(--c,var(--ink));color:var(--hell)}
 .chip[style]:not([aria-pressed=true]){color:var(--c)}
 .chip.strich{background:none;border:2px dotted var(--mut)}
+.chip.war{background:none;font-weight:500;color:var(--mut)}.themen .chip{text-align:left;padding-top:9px;padding-bottom:9px}.themen{padding-top:0;padding-bottom:12px}
+.kliste button{display:flex;gap:4px 16px;justify-content:space-between;align-items:center;flex-wrap:wrap;width:100%;min-height:58px;padding:8px 0;border-bottom:1.5px solid var(--linie);font-size:18px}.kliste button:last-child{border:0}.kliste b{font-weight:600}.kliste span{color:var(--mut);font-size:16px}.zumkap{margin:-10px 0 10px}
 .chip input[type=file]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;font-size:0}.chip:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 .datum,.uhr{font-weight:500}
 .farbe{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}.farbe::before{content:'';width:30px;height:30px;border-radius:50%;background:var(--c)}.farbe[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}

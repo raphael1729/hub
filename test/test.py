@@ -101,6 +101,30 @@ with sync_playwright() as pw:
     h.evaluate("dispatchEvent(new Event('online'))");ruhe(h);h.wait_for_timeout(500);x=[v.decode() for k,v in R['lp/daten'].items() if k.startswith('todos/') and 'aptops' in k][0];ok('zusammengefuehrt','Laptops holen' in x and 'erledigt: ja' in x,x);ok('angezeigt','Laptops holen' in h.inner_text('.todos'))
     # Loeschen und Rueckgaengig
     g.click('.ganz');g.screenshot(path=B('13-lektion'));breit(g,'lektionskarte');g.click('.kk >> text=Löschen');ok('weg',g.locator('.lek:not(.plan)').count()==0);ruhe(g);ok('im Repo weg',not any(k.startswith('lektionen/') for k in R['lp/daten']));g.click('text=Rückgängig');ok('zurueck',g.locator('.lek.bereit').count()==1);ruhe(g);ok('im Repo zurueck',any(k.startswith('lektionen/') for k in R['lp/daten']))
+    # Kapitel mit Themen und Zeitraum
+    chips=lambda: g.locator('.themen .chip').all_inner_texts()
+    kap=lambda: [v.decode() for k,v in R['lp/daten'].items() if k.startswith('kapitel/')]
+    g.click('.plus');g.click('.arten [data-art=kapitel]');ok('Kapitel leer','Noch keine Kapitel' in g.inner_text('.kk'));g.click('text=Neues Kapitel');g.fill('#f-titel','Potenzen');g.fill('#f-themen','Natürliche Exponenten\n\nGanze Exponenten \nWurzeln: Einstieg\nWurzeln: Einstieg')
+    g.fill('[data-f="von klassen/1a"]','2027-01-04');g.click('text=Sichern');ok('Ende fehlt','fehlt noch das Ende' in g.inner_text('.fehler'));g.fill('[data-f="bis klassen/1a"]','2027-01-15');g.screenshot(path=B('16-kapitel'));breit(g,'kapitel');g.click('text=Sichern')
+    ok('Liste','4.1. bis 15.1.' in g.inner_text('.kliste'),g.inner_text('.kk'));g.click('text=Neues Kapitel');g.fill('#f-titel','Vektoren');g.fill('#f-themen','Pfeile');g.click('text=Sichern');g.screenshot(path=B('17-kapitelliste'));breit(g,'kapitelliste');ok('ohne Zeitraum','Noch kein Zeitraum' in g.inner_text('.kliste'));g.click('[aria-label=Schliessen]')
+    ruhe(g);ok('Kapiteldatei',any('zeit-1a: 2027-01-04 bis 2027-01-15' in x and x.count('  - ')==3 for x in kap()),kap())
+    g.click('[aria-label="Eine Woche weiter"]');ok('Kapitel in der Woche','Potenzen' in g.inner_text('.lek.plan'));g.click('.lek.plan');ok('nur Themen des Kapitels',chips()==['Natürliche Exponenten','Ganze Exponenten','Wurzeln: Einstieg'],chips());g.screenshot(path=B('18-themen'));breit(g,'themen')
+    g.click('.themen .chip >> nth=0');ok('Thema gesetzt',g.input_value('#f-titel')=='Natürliche Exponenten');g.click('text=Eintragen');ruhe(g);ok('Lektion kennt Kapitel',any('kapitel: kapitel/mathematik-potenzen' in v.decode() for k,v in R['lp/daten'].items() if k.startswith('lektionen/')))
+    g.click('.ganz');ok('Kapitel auf der Karte','Potenzen' in g.inner_text('.zumkap'));g.click('text=Bearbeiten');ok('Bearbeiten behaelt',g.locator('.kk [aria-pressed=true]:has-text("Potenzen")').count()==1);g.click('[aria-label=Schliessen]')
+    # neues Thema, Ohne, anderes Kapitel
+    def neuam(t,titel=None):
+        g.click('.plus');g.click('.kk .chip:has-text("1A")');g.click(f'.kk .chip:text-is("{t}")')
+    neuam('Di');ok('Benutztes zuletzt',chips()==['Ganze Exponenten','Wurzeln: Einstieg','Natürliche Exponenten'] and g.locator('.chip.war').count()==1,chips())
+    g.fill('#f-titel','Repetition');g.click('text=Eintragen');ruhe(g);ok('neues Thema im Kapitel',any('  - Repetition' in x for x in kap()));g.click('text=Nicht aufnehmen');ruhe(g);ok('doch nicht aufgenommen',not any('Repetition' in x for x in kap()))
+    neuam('Mi');g.click('text=Anderes');g.click('.kk .chip:text-is("Vektoren")');ok('anderes Kapitel',chips()==['Pfeile'],chips());g.click('text=Anderes');g.click('.kk .chip:text-is("Ohne")');ok('ohne Kapitel',chips()==[]);g.fill('#f-titel','Prüfung');g.click('text=Eintragen');ruhe(g);ok('Pruefung ohne Kapitel',not any('Prüfung' in x for x in kap()))
+    # Ueberschneidung und Verschieben
+    def auf(name): g.click('.plus');g.click('.arten [data-art=kapitel]');g.click(f'.kliste button:has-text("{name}")')
+    auf('Vektoren');g.fill('[data-f="von klassen/1a"]','2027-01-11');g.fill('[data-f="bis klassen/1a"]','2027-01-22');g.click('text=Sichern');g.click('[aria-label=Schliessen]')
+    neuam('Do');ok('beide Kapitel','Pfeile' in chips() and 'Ganze Exponenten' in chips(),chips());g.fill('#f-titel','Neu');g.click('text=Eintragen');ok('Kapitel noetig','Wähle noch das Kapitel' in g.inner_text('.fehler'));g.click('.themen .chip:text-is("Pfeile")');g.screenshot(path=B('19-beide'));g.click('text=Eintragen');ruhe(g)
+    auf('Potenzen');g.fill('[data-f="von klassen/1a"]','2027-02-01');g.fill('[data-f="bis klassen/1a"]','2027-02-12');g.fill('#f-themen','Natürliche Hochzahlen\nGanze Exponenten\nWurzeln: Einstieg');g.click('text=Sichern');g.click('[aria-label=Schliessen]');g.click('text=Dort auch umbenennen');ruhe(g)
+    x=[v.decode() for k,v in R['lp/daten'].items() if k.startswith('lektionen/') and 'Natürliche Hochzahlen' in v.decode()];ok('behaelt Kapitel, neuer Name',len(x)==1 and 'mathematik-potenzen' in x[0],x)
+    g.click('[aria-label="Eine Woche weiter"]');ok('naechste Woche Vektoren','Vektoren' in g.inner_text('.lek.plan'));g.click('[data-n="0"]')
+    h.evaluate("dispatchEvent(new Event('online'))");ruhe(h);h.wait_for_timeout(500);h.click('[aria-label="Eine Woche weiter"]');h.click('[aria-label="Eine Woche weiter"]');h.screenshot(path=B('20-iphone-woche'),full_page=True);h.click('.lek.plan');h.wait_for_timeout(300);h.screenshot(path=B('21-iphone-themen'));breit(h,'iphone themen');h.click('[aria-label=Schliessen]');h.click('.plus');h.click('.arten [data-art=kapitel]');h.click('.kliste button >> nth=0');h.wait_for_timeout(300);h.screenshot(path=B('22-iphone-kapitel'));breit(h,'iphone kapitel');h.click('[aria-label=Schliessen]')
     # Eingabe waehrend Abgleich
     # offline neu starten
     g.evaluate('navigator.serviceWorker.ready');g.wait_for_timeout(800);MODUS['netz']=False;srv.shutdown();srv.server_close();g.context.set_offline(True);g.reload();g.wait_for_selector('.lek.bereit');ok('offline Start',True);g.click('.ganz');g.locator('.datei').nth(1).click();warte(g,"document.querySelector('canvas')?.width>100");ok('Blatt offline',True)
