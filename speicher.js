@@ -1,6 +1,6 @@
 // Speicher: jeder Eintrag ist eine Markdown-Datei im privaten Daten-Repo.
 // Alles liegt zusätzlich auf dem Gerät. Änderungen ohne Netz warten und werden nachgeholt.
-export const ORDNER = {fach: 'faecher', klasse: 'klassen', kapitel: 'kapitel', stunde: 'stundenplan', lektion: 'lektionen', todo: 'todos'};
+export const ORDNER = {fach: 'faecher', klasse: 'klassen', kapitel: 'kapitel', phase: 'phasen', stunde: 'stundenplan', lektion: 'lektionen', todo: 'todos'};
 const TYP = Object.fromEntries(Object.entries(ORDNER).map(([t, o]) => [o, t]));
 const nfc = s => String(s ?? '').normalize('NFC');
 
