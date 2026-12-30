@@ -1,0 +1,9 @@
+// Programm auf dem Gerät halten, damit es ohne Internet startet. Daten und Blätter liegen in IndexedDB.
+const STAND = 'v1';
+const DATEIEN = ['./', 'stil.css', 'app.js', 'speicher.js', 'manifest.webmanifest', 'manrope.woff2', 'manrope-griechisch.woff2', 'symbol-180.png', 'symbol-192.png', 'symbol-512.png', 'pdf/pdf.min.mjs', 'pdf/pdf.worker.min.mjs', 'pdf/standard_fonts/FoxitDingbats.pfb', 'pdf/standard_fonts/FoxitFixed.pfb', 'pdf/standard_fonts/FoxitFixedBold.pfb', 'pdf/standard_fonts/FoxitFixedBoldItalic.pfb', 'pdf/standard_fonts/FoxitFixedItalic.pfb', 'pdf/standard_fonts/FoxitSerif.pfb', 'pdf/standard_fonts/FoxitSerifBold.pfb', 'pdf/standard_fonts/FoxitSerifBoldItalic.pfb', 'pdf/standard_fonts/FoxitSerifItalic.pfb', 'pdf/standard_fonts/FoxitSymbol.pfb', 'pdf/standard_fonts/LiberationSans-Bold.ttf', 'pdf/standard_fonts/LiberationSans-BoldItalic.ttf', 'pdf/standard_fonts/LiberationSans-Italic.ttf', 'pdf/standard_fonts/LiberationSans-Regular.ttf', 'pdf/wasm/jbig2.wasm', 'pdf/wasm/jbig2_nowasm_fallback.js', 'pdf/wasm/openjpeg.wasm', 'pdf/wasm/openjpeg_nowasm_fallback.js', 'pdf/wasm/qcms_bg.wasm'];
+self.addEventListener('install', e => e.waitUntil(caches.open('hub-' + STAND).then(c => c.addAll(DATEIEN.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('hub-') && n !== 'hub-' + STAND).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return;
+  e.respondWith(caches.open('hub-' + STAND).then(c => c.match(e.request.mode === 'navigate' ? './' : e.request, {ignoreSearch: true})).then(r => r || fetch(e.request)));
+});
