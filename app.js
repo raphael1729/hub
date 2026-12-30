@@ -48,7 +48,7 @@ const lektionen = () => S.alle('lektion').filter(l => tag(l.kopf.datum) && minu(
 
 /* ---------- Oberfläche ---------- */
 const V = {mo: null, karte: null, blatt: null};
-const jetzt = () => { const h = heute(); return wtag(h) > 4 ? plus(montag(h), 7) : montag(h); };
+const jetzt = () => { const h = heute(), w = wtag(h) > 4 ? plus(montag(h), 7) : montag(h); for (let i = 0, m = w; i < 9; i++, m = plus(m, 7)) if (inWoche(m).length) return m; return w; }; // in den Ferien gleich die nächste Schulwoche
 const punkt = z => `<i class="pk ${z}"></i>`;
 const chip = (name, w, an, t = w) => `<button type="button" class="chip" aria-pressed="${!!an}" data-tu="wahl" data-n="${esc(name)}" data-w="${esc(w)}">${esc(t)}</button>`;
 const zeile = (n, x, id = '') => `<div class="ze"><${id ? `label for="${id}"` : 'span'} class="zn">${n}</${id ? 'label' : 'span'}><div class="zi">${x}</div></div>`;
@@ -64,16 +64,20 @@ function lekBlock(l, von, bis) {
   return `<div class="lek${klein ? ' klein' : ''}${bereit(l) ? ' bereit' : ''}" style="${ort}"><button class="ganz" data-tu="lektion" data-id="${esc(l.id)}" aria-label="${esc(`${kl(l).kopf.titel}, ${k.titel}, ${k.beginn}`)}"></button><span class="lk"><b>${esc(kl(l).kopf.titel)}</b><small>${esc(k.beginn)}</small></span><span class="lt">${esc(k.titel)}</span><span class="pkn">${REI.map(m => klein ? punkt(zustand(l, m)) : `<button data-tu="material" data-id="${esc(l.id)}" data-m="${m}" aria-label="${mName(l, m)}, ${{voll: 'erledigt', leer: 'fehlt', wartet: 'wartet auf die Planung'}[zustand(l, m)]}">${punkt(zustand(l, m))}</button>`).join('')}</span></div>`;
 }
 function todoSpalte(mo) {
-  const h = heute(), so = plus(mo, 6), diese = h >= mo && h <= so, alle = S.alle('todo');
+  const h = heute(), so = plus(mo, 6), diese = mo === jetzt(), alle = S.alle('todo');
   const offen = diese ? alle.filter(t => !t.kopf.erledigt && t.kopf.datum < mo) : [];
   const gr = [['Offen', offen, 1], ...TK.map((t, i) => [t, alle.filter(x => x.kopf.datum === plus(mo, i)), plus(mo, i) === h])].filter(g => g[1].length);
   const z = t => { const k = S.hol(t.kopf.klasse), c = k ? FARBEN[k.kopf.farbe] : '#6a6155'; return `<div class="todo${t.kopf.art === 'merken' ? ' merken' : ''}${t.kopf.erledigt ? ' fertig' : ''}" style="--c:${c}"><button class="hk" role="checkbox" aria-checked="${!!t.kopf.erledigt}" aria-label="${esc(t.kopf.titel)} erledigt" data-tu="haken" data-id="${esc(t.id)}"><i></i></button><button class="tt" data-tu="todo" data-id="${esc(t.id)}">${k ? `<b>${esc(k.kopf.titel)}</b> ` : ''}${esc(t.kopf.titel)}</button></div>`; };
   return `<aside class="todos" aria-label="Todos">${gr.map(([t, l, rot]) => `<div class="tg"><h2${rot ? ' class="rot"' : ''}>${t}</h2><div>${l.sort((a, b) => !!a.kopf.erledigt - !!b.kopf.erledigt || (a.kopf.art === 'merken') - (b.kopf.art === 'merken') || nachTitel(a, b)).map(z).join('')}</div></div>`).join('')}<button class="neuz" data-tu="neu" data-art="todo">Todo hinzufügen</button></aside>`;
 }
+function inWoche(mo) { // Lektionen und noch freie Plätze im Stundenplan
+  const so = plus(mo, 6), ls = lektionen().filter(l => l.kopf.datum >= mo && l.kopf.datum <= so);
+  const slots = S.alle('stunde').flatMap(s => { const d = plus(mo, +s.kopf.tag || 0), k = s.kopf; if (minu(k.beginn) == null || minu(k.ende) == null || !S.hol(k.klasse) || (k.ab && d < k.ab) || (k.bis && d > k.bis) || [].concat(k.ohne || []).includes(d)) return []; return ls.some(l => l.kopf.datum === d && minu(l.kopf.beginn) < minu(k.ende) && minu(l.kopf.ende) > minu(k.beginn)) ? [] : [{...s, d}]; });
+  return [...ls, ...slots];
+}
 function woche() {
-  const mo = V.mo, so = plus(mo, 6), ls = lektionen().filter(l => l.kopf.datum >= mo && l.kopf.datum <= so);
-  const slots = S.alle('stunde').flatMap(s => { const d = plus(mo, +s.kopf.tag || 0), k = s.kopf; if (minu(k.beginn) == null || minu(k.ende) == null || !S.hol(k.klasse) || (k.ab && d < k.ab)) return []; return ls.some(l => l.kopf.datum === d && minu(l.kopf.beginn) < minu(k.ende) && minu(l.kopf.ende) > minu(k.beginn)) ? [] : [{...s, d}]; });
-  const alle = [...ls, ...slots], ta = l => l.d || l.kopf.datum, n = alle.some(l => wtag(ta(l)) > 4) ? 7 : 5;
+  const mo = V.mo, q0 = inWoche(mo);
+  const alle = q0, ta = l => l.d || l.kopf.datum, n = alle.some(l => wtag(ta(l)) > 4) ? 7 : 5;
   const von = Math.min(480, ...alle.map(l => minu(l.kopf.beginn))) - 10, bis = Math.max(960, ...alle.map(l => minu(l.kopf.ende))) + 5, h = heute();
   const st = []; for (let m = Math.ceil(von / 60) * 60; m < bis - 20; m += 60) st.push(`<span style="top:${(m - von) / (bis - von) * 100}%">${m / 60}:00</span>`);
   const spalten = Array.from({length: n}, (_, i) => { const d = plus(mo, i), q = alle.filter(l => ta(l) === d).sort((a, b) => minu(a.kopf.beginn) - minu(b.kopf.beginn)); return `<section class="tag${q.length ? '' : ' frei'}"><h2${d === h ? ' class="rot"' : ''}>${TK[i]} <small>${dk(d)}</small></h2><div class="bahn" data-tu="bahn" data-d="${d}" data-von="${von}" data-bis="${bis}">${q.map(l => lekBlock(l, von, bis)).join('')}<button class="hier" data-tu="neu" data-art="lektion" data-d="${d}">Lektion hinzufügen</button></div></section>`; }).join('');
@@ -106,7 +110,7 @@ const themenListe = () => `<datalist id="themen">${[...new Set(S.alle('lektion')
 const dateiKnopf = (u, mehr = '') => { const g = liesGit(u); return `<button class="datei" data-tu="oeffne" data-u="${esc(u)}">${esc(nfc(g ? g.pfad.split('/').pop().replace(/\.pdf$/i, '') : u))}</button>${mehr}`; };
 
 const KARTEN = {
-  lektion_neu: k => kopf('Neu', 'Lektion') + (k.slot ? '' : arten('lektion')) + klassenWahl() + feld('titel', 'Thema', k.slot ? 'Worum geht es?' : 'Darf auch leer bleiben', 'text', 'list="themen"') + themenListe() + tagWahl() + zeitWahl() + (k.slot ? '' : zeile('Wiederholt', `<div class="chips">${chip('jede', '', !k.f.jede, 'Nur einmal')}${chip('jede', 'ja', k.f.jede, 'Jede Woche')}</div>`)) + fehlerZ() + `<div class="kn">${gelb('Eintragen', 'lektion-sichern')}${k.slot ? leise('Aus dem Stundenplan nehmen', 'slot-weg') : ''}</div>`,
+  lektion_neu: k => kopf('Neu', 'Lektion') + (k.slot ? '' : arten('lektion')) + klassenWahl() + feld('titel', 'Thema', k.slot ? 'Worum geht es?' : 'Darf auch leer bleiben', 'text', 'list="themen"') + themenListe() + tagWahl() + zeitWahl() + (k.slot ? '' : zeile('Wiederholt', `<div class="chips">${chip('jede', '', !k.f.jede, 'Nur einmal')}${chip('jede', 'ja', k.f.jede, 'Jede Woche')}</div>`)) + fehlerZ() + `<div class="kn">${gelb('Eintragen', 'lektion-sichern')}${k.slot ? leise('Fällt aus', 'slot-aus') + leise('Ganze Reihe löschen', 'slot-weg') : ''}</div>`,
   lektion: k => { const l = S.hol(k.id); if (!l) return ''; return kopf(`${esc(kl(l).kopf.titel)}, ${TL[wtag(l.kopf.datum)]}, ${dk(l.kopf.datum)} um ${esc(l.kopf.beginn)}`, esc(l.kopf.titel)) + `<div class="mats" style="--c:${farbe(l)}">${REI.map(m => `<div class="mz"><button class="mn" data-tu="material" data-id="${esc(l.id)}" data-m="${m}">${punkt(zustand(l, m))}${mName(l, m)}</button><div class="chips">${links(l, m).map(u => dateiKnopf(u)).join('')}</div></div>`).join('')}</div><div class="kn">${leise('Bearbeiten', 'lektion-aendern')}${leise('Löschen', 'weg')}</div>`; },
   lektion_aendern: k => kopf('Bearbeiten', 'Lektion') + klassenWahl() + feld('titel', 'Thema') + tagWahl() + zeitWahl() + fehlerZ() + `<div class="kn">${gelb('Sichern', 'lektion-sichern')}</div>`,
   todo: k => kopf(k.id ? 'Bearbeiten' : 'Neu', k.f.art === 'merken' ? 'Nicht vergessen' : 'Todo') + (k.id ? '' : arten(k.f.art)) + feld('titel', 'Was', k.f.art === 'merken' ? 'Zum Beispiel: Laptops reservieren' : 'Zum Beispiel: Prüfung korrigieren') + klassenWahl(1) + tagWahl() + fehlerZ() + `<div class="kn">${gelb(k.id ? 'Sichern' : 'Eintragen', 'todo-sichern')}${k.id ? leise('Löschen', 'weg') : ''}</div>`,
@@ -194,15 +198,16 @@ const alleLinks = () => [...new Set(S.alle('lektion').flatMap(l => REI.flatMap(m
 let holt; async function holeBlaetter() { if (holt || !G.zugang || !navigator.onLine) return; holt = 1; try { await B.baeume(faecher().map(f => f.kopf.repo)); const t = $('#treffer'); if (t && V.karte?.art === 'datei') t.innerHTML = treffer(V.karte); await B.alle(alleLinks()); if (V.karte?.art === 'einst') nochmal(); } catch (e) { console.error(e); } holt = 0; }
 
 /* ---------- Aktionen ---------- */
-const neueLektion = (o = {}) => karte({art: 'lektion_neu', name: 'Neue Lektion', slot: o.slot, f: {klasse: '', titel: '', datum: heute() >= V.mo && heute() <= plus(V.mo, 4) ? heute() : V.mo, beginn: '08:00', ende: '09:35', jede: '', ...o.f}});
+const neueLektion = (o = {}) => karte({art: 'lektion_neu', name: 'Neue Lektion', slot: o.slot, tag: o.tag, f: {klasse: '', titel: '', datum: heute() >= V.mo && heute() <= plus(V.mo, 4) ? heute() : V.mo, beginn: '08:00', ende: '09:35', jede: '', ...o.f}});
 const zurueck = () => { const k = V.karte; k?.von ? karte(k.von) : karte(null); };
 const T = {
   zu: () => karte(null), zurueck,
-  blaettern: e => { const n = +e.dataset.n; V.mo = n ? plus(V.mo, n) : jetzt(); male(); $(`.leiste [data-n="${n}"]`)?.focus(); },
+  blaettern: e => { const n = +e.dataset.n; V.frei = !n; V.mo = n ? plus(V.mo, n) : jetzt(); male(); $(`.leiste [data-n="${n}"]`)?.focus(); },
   bahn: (e, ev) => { if (ev.target !== e) return; const r = e.getBoundingClientRect(), von = +e.dataset.von, m = von + (ev.clientY - r.top) / r.height * (e.dataset.bis - von), b = LEKTIONEN.find(x => m <= minu(x[1])) || LEKTIONEN[3]; neueLektion({f: {datum: e.dataset.d, beginn: b[0], ende: b[1]}}); },
   neu: e => { const a = e.dataset.art, alt = V.karte?.f || {}, d = e.dataset.d || alt.datum; if (a === 'lektion') return neueLektion({f: {...(d ? {datum: d} : {}), klasse: alt.klasse || '', titel: alt.titel || ''}}); const h = heute(); karte({art: 'todo', name: 'Neu', f: {art: a, titel: alt.titel || '', klasse: alt.klasse || '', datum: d || (h >= V.mo && h <= plus(V.mo, 6) ? h : V.mo)}}); $('#f-titel')?.focus(); },
   wahl: e => { const k = V.karte, {n, w} = e.dataset; if (n === 'w' && !VO[k.um ? 'um' : k.m]?.w?.[2]) { const a = k.f.w || []; k.f.w = a.includes(w) ? a.filter(x => x !== w) : [...a, w]; } else k.f[n] = w; k.fehler = ''; merkeEntwurf(); nochmal(); },
-  slot: e => { const s = S.hol(e.dataset.id).kopf; neueLektion({slot: e.dataset.id, f: {klasse: s.klasse, datum: e.dataset.d, beginn: s.beginn, ende: s.ende}}); $('#f-titel').focus(); },
+  slot: e => { const s = S.hol(e.dataset.id).kopf; neueLektion({slot: e.dataset.id, tag: e.dataset.d, f: {klasse: s.klasse, datum: e.dataset.d, beginn: s.beginn, ende: s.ende}}); $('#f-titel').focus(); },
+  'slot-aus': () => { const {slot, tag: t} = V.karte, alt = S.hol(slot).kopf.ohne || ''; S.aendere(slot, {ohne: [...[].concat(alt || []), t].sort()}); karte(null); melde(`Am ${dk(t)} fällt die Lektion aus.`, 'Rückgängig', () => S.aendere(slot, {ohne: alt})); },
   'slot-weg': () => { const f = S.entferne(V.karte.slot); karte(null); melde('Aus dem Stundenplan genommen.', 'Rückgängig', () => S.zurueck(f)); },
   'lektion-sichern': () => {
     const k = V.karte, f = k.f, t = (f.titel || '').trim(), sag = x => { k.fehler = x; nochmal(); };
@@ -211,14 +216,14 @@ const T = {
     if (k.id) { S.aendere(k.id, {klasse: f.klasse, titel: t, datum: f.datum, beginn: f.beginn, ende: f.ende}); return karte({art: 'lektion', id: k.id, name: 'Lektion'}); }
     if (f.jede) S.neu('stunde', {titel: `${kl({kopf: f}).kopf.titel} ${TL[wtag(f.datum)]}`, klasse: f.klasse, tag: String(wtag(f.datum)), beginn: f.beginn, ende: f.ende, ab: montag(f.datum)}, `${kl({kopf: f}).kopf.titel} ${TK[wtag(f.datum)]} ${f.beginn}`);
     if (t) { const fach = S.hol(f.klasse)?.kopf.fach, vor = S.alle('lektion').filter(l => l.kopf.titel === t && kl(l).kopf.fach === fach && REI.some(m => da(l, m))).sort((a, b) => b.kopf.datum.localeCompare(a.kopf.datum))[0]; S.neu('lektion', {titel: t, klasse: f.klasse, datum: f.datum, beginn: f.beginn, ende: f.ende, ...(vor ? Object.fromEntries(REI.filter(m => da(vor, m)).map(m => [m, vor.kopf[m]])) : {})}, `${f.datum} ${kl({kopf: f}).kopf.titel} ${t}`); if (vor) melde(`Material von ${kl(vor).kopf.titel} übernommen, weil das Thema gleich ist.`); }
-    if (montag(f.datum) !== V.mo) V.mo = montag(f.datum); karte(null); male();
+    if (montag(f.datum) !== V.mo) { V.mo = montag(f.datum); V.frei = false; } karte(null); male();
   },
   lektion: e => karte({art: 'lektion', id: e.dataset.id, name: 'Lektion'}),
   'lektion-aendern': () => { const l = S.hol(V.karte.id); karte({art: 'lektion_aendern', id: l.id, name: 'Lektion bearbeiten', f: {...l.kopf}}); },
   weg: () => { const id = V.karte.id, f = S.hol(id), n = f.typ === 'klasse' ? S.alle('lektion').concat(S.alle('stunde')).filter(l => l.kopf.klasse === id).length : f.typ === 'fach' ? klassen().filter(k => k.kopf.fach === id).length : 0; if (n) { V.karte.fehler = f.typ === 'klasse' ? 'Diese Klasse hat noch Lektionen. Lösche zuerst diese.' : 'Dieses Fach hat noch Klassen.'; return nochmal(); } S.entferne(id); karte(null); melde('Gelöscht.', 'Rückgängig', () => S.zurueck(f)); },
   todo: e => { const t = S.hol(e.dataset.id); karte({art: 'todo', id: t.id, name: 'Todo', f: {klasse: '', ...t.kopf}}); },
   haken: e => { const t = S.hol(e.dataset.id); S.aendere(t.id, {erledigt: t.kopf.erledigt ? '' : 'ja'}); $(`.hk[data-id="${CSS.escape(t.id)}"]`)?.focus(); },
-  'todo-sichern': () => { const k = V.karte, f = k.f, t = (f.titel || '').trim(); if (!t || !tag(f.datum)) { k.fehler = t ? 'Das Datum fehlt.' : 'Schreib noch, worum es geht.'; return nochmal(); } const x = {titel: t, art: f.art, klasse: f.klasse, datum: f.datum}; k.id ? S.aendere(k.id, x) : S.neu('todo', x, f.datum + ' ' + t); if (montag(f.datum) !== V.mo) V.mo = montag(f.datum); karte(null); male(); },
+  'todo-sichern': () => { const k = V.karte, f = k.f, t = (f.titel || '').trim(); if (!t || !tag(f.datum)) { k.fehler = t ? 'Das Datum fehlt.' : 'Schreib noch, worum es geht.'; return nochmal(); } const x = {titel: t, art: f.art, klasse: f.klasse, datum: f.datum}; k.id ? S.aendere(k.id, x) : S.neu('todo', x, f.datum + ' ' + t); if (montag(f.datum) !== V.mo) { V.mo = montag(f.datum); V.frei = false; } karte(null); male(); },
   'klasse-neu': () => { const b = new Set(klassen().map(k => k.kopf.farbe)); karte({art: 'klasse', name: 'Neue Klasse', von: V.karte, f: {titel: '', fach: faecher().length === 1 ? faecher()[0].id : '', farbe: Object.keys(FARBEN).find(c => !b.has(c)) || 'rot'}}); $('#f-titel').focus(); },
   'klasse-auf': e => { const k = S.hol(e.dataset.id); karte({art: 'klasse', id: k.id, name: 'Klasse', von: V.karte, f: {...k.kopf}}); },
   'klasse-sichern': () => { const k = V.karte, f = k.f, t = (f.titel || '').trim(); if (!t || !f.fach) { k.fehler = t ? 'Wähle noch ein Fach.' : 'Gib noch einen Namen ein.'; return nochmal(); } const x = {titel: t, fach: f.fach, farbe: f.farbe}, id = k.id ? S.aendere(k.id, x).id : S.neu('klasse', x).id; if (k.von?.f) k.von.f.klasse = id; zurueck(); },
@@ -267,7 +272,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { if (V.blatt) blattZu(); else if (V.karte) zurueck(); return; }
   if (ev.key === 'Enter' && ev.target.tagName === 'INPUT' && ev.target.dataset.f) { ev.preventDefault(); $('#karte .kn .gelb')?.click(); return; }
   if (ev.key === 'Tab' && (V.karte || V.blatt)) { const w = V.blatt ? $('#blatt') : $('.kk'), a = [...w.querySelectorAll('button,a[href],input,textarea')].filter(x => x.offsetParent), i = a.indexOf(document.activeElement); if (a.length && (ev.shiftKey ? i <= 0 : i === a.length - 1)) { ev.preventDefault(); a[ev.shiftKey ? a.length - 1 : 0].focus(); } return; }
-  if (!V.karte && !V.blatt && G.zugang && !/INPUT|TEXTAREA/.test(ev.target.tagName) && !ev.metaKey && !ev.ctrlKey && !ev.altKey) { if (ev.key === 'ArrowLeft') { V.mo = plus(V.mo, -7); male(); } if (ev.key === 'ArrowRight') { V.mo = plus(V.mo, 7); male(); } }
+  if (!V.karte && !V.blatt && G.zugang && !/INPUT|TEXTAREA/.test(ev.target.tagName) && !ev.metaKey && !ev.ctrlKey && !ev.altKey) { if (ev.key === 'ArrowLeft') { V.frei = false; V.mo = plus(V.mo, -7); male(); } if (ev.key === 'ArrowRight') { V.frei = false; V.mo = plus(V.mo, 7); male(); } }
 });
 
 /* ---------- Anmelden ---------- */
@@ -285,13 +290,13 @@ async function verbinde(e) {
   } catch (x) { G.zugang = null; sag(x.sag || {offline: 'Keine Verbindung zu GitHub.', schluessel: 'Der Schlüssel stimmt nicht. Kopiere ihn nochmals ganz.', fehlt: 'Das Repo ist für diesen Schlüssel nicht sichtbar. Wähle es beim Erstellen unter «Repository access» aus.', recht: 'Der Schlüssel hat keinen Zugriff.'}[x.art] || 'GitHub antwortet nicht. Versuche es gleich nochmals.'); }
 }
 function los() {
-  V.mo = jetzt(); male(); let tagJetzt = heute();
-  S.horcher = w => { if (w === 'status') return stand(); if (w === 'voll') return melde('Der Speicher auf diesem Gerät ist voll.'); const y = scrollY, a = document.activeElement?.closest?.('#haupt') ? document.activeElement : null; male(); scrollTo(0, y); if (a) $(`#haupt [data-tu="${a.dataset.tu}"]${a.dataset.id ? `[data-id="${CSS.escape(a.dataset.id)}"]` : ''}${a.dataset.m ? `[data-m="${a.dataset.m}"]` : ''}`)?.focus({preventScroll: true}); };
+  V.frei = true; V.mo = jetzt(); male(); let tagJetzt = heute();
+  S.horcher = w => { if (w === 'status') return stand(); if (w === 'voll') return melde('Der Speicher auf diesem Gerät ist voll.'); if (V.frei && !V.karte) V.mo = jetzt(); const y = scrollY, a = document.activeElement?.closest?.('#haupt') ? document.activeElement : null; male(); scrollTo(0, y); if (a) $(`#haupt [data-tu="${a.dataset.tu}"]${a.dataset.id ? `[data-id="${CSS.escape(a.dataset.id)}"]` : ''}${a.dataset.m ? `[data-m="${a.dataset.m}"]` : ''}`)?.focus({preventScroll: true}); };
   const runde = () => { if (document.visibilityState !== 'visible') return; if (heute() !== tagJetzt) { tagJetzt = heute(); V.mo = jetzt(); male(); } S.gleiche().then(holeBlaetter); };
   document.addEventListener('visibilitychange', runde); addEventListener('online', runde); setInterval(runde, 90e3); runde();
 }
 (async () => {
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(e => console.error(e));
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') { const alt = navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!alt) return; const n = () => V.karte || V.blatt ? setTimeout(n, 3000) : location.reload(); n(); }); navigator.serviceWorker.register('sw.js').catch(e => console.error(e)); }
   try { await S.start(); await B.start(); } catch (e) { console.error(e); $('#haupt').innerHTML = '<div class="an"><h1>Hub</h1><p>Dieser Browser erlaubt keinen Speicher auf dem Gerät. Im privaten Modus geht es nicht.</p></div>'; return; }
   G.zugang ? los() : $('#haupt').innerHTML = anmelden();
 })();
