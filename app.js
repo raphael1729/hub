@@ -25,7 +25,7 @@ const FNAME = {rot: 'Rot', blau: 'Blau', violett: 'Violett', petrol: 'Petrol', g
 const REI = ['planung', 'theorie', 'arbeitsblatt', 'loesungen', 'bild'];
 const ART = {planung: 'die', theorie: 'die', arbeitsblatt: 'das', loesungen: 'die'};
 const VO = {
-  planung: {f: [['thema', 'Thema', 'Worum geht es genau?'], ['ein', 'Einstieg', 'Deine Idee, falls du schon eine hast'], ['wu', 'Wünsche', 'Unbedingt dabei, auf keinen Fall']], w: ['Kahoot', ['Keines', 'Am Anfang', 'Am Schluss'], 1]},
+  planung: {f: [['ziele', 'Lernziele', 'Was sollen sie danach können?'], ['idee', 'Idee', 'Einstieg, Ablauf, Wünsche']], w: ['Kahoot', ['Keines', 'Anfang', 'Schluss'], 1]},
   theorie: {w: ['Dazu', ['Kurz überprüft', 'Food for Thought', 'Mehr Beispiele']]},
   arbeitsblatt: {w: ['Dazu', ['Entdeckungsaufgabe', 'Zusatzaufgaben', 'Aus dem Fundus']]},
   loesungen: {w: ['Dazu', ['Ganzer Rechenweg', 'Typische Fehler']]},
@@ -190,15 +190,16 @@ function karte(k) {
   const neu = !V.karte; if (k && neu) zuletzt = document.activeElement;
   V.karte = k; const e = $('#karte'); e.hidden = !k; document.body.classList.toggle('sperre', !!k || !!V.blatt);
   if (!k) { e.innerHTML = ''; zuletzt?.isConnected && zuletzt.focus?.(); return; }
-  e.innerHTML = `<div class="kk" role="dialog" aria-modal="true" aria-label="${esc(k.name || 'Karte')}" tabindex="-1"${neu ? '' : ' style="animation:none"'}>${KARTEN[k.art](k)}</div>`; dehne(); $('.kk', e).focus({preventScroll: true});
+  e.innerHTML = `<div class="kk" role="dialog" aria-modal="true" aria-label="${esc(k.name || 'Karte')}" tabindex="-1"${neu ? '' : ' style="animation:none"'}>${KARTEN[k.art](k)}</div>`; dehne(); document.querySelectorAll('#karte .wisch').forEach(w => { const a = $('[aria-pressed=true]', w); if (a && a.offsetLeft + a.offsetWidth > w.offsetLeft + w.clientWidth - 30) w.scrollLeft = a.offsetLeft - w.offsetLeft - 60; }); $('.kk', e).focus({preventScroll: true});
 }
 const nochmal = () => { const y = $('.kk')?.scrollTop, a = document.activeElement?.dataset, s = a?.f ? `[data-f="${a.f}"]` : a?.tu ? `[data-tu="${a.tu}"]${a.w ? `[data-w="${CSS.escape(a.w)}"]` : ''}` : ''; karte(V.karte); const k = $('.kk'); if (k) { k.scrollTop = y; s && $(s, k)?.focus({preventScroll: true}); } };
 const dehne = () => document.querySelectorAll('#karte textarea').forEach(t => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 150) + 'px'; });
 const kopf = (o, t, pk = '') => `<div class="ko"><span>${o}</span><button class="zu" data-tu="zu" aria-label="Schliessen">×</button></div><h1>${pk}${t}</h1>`;
-const arten = a => `<div class="arten">${[['lektion', 'Lektion'], ['todo', 'Todo'], ['merken', 'Nicht vergessen'], ['kapitel', 'Kapitel']].map(([w, t]) => `<button class="chip" aria-pressed="${a === w}" data-tu="neu" data-art="${w}">${t}</button>`).join('')}</div>`;
-const klassenWahl = (leer) => zeile('Klasse', `<div class="chips">${leer ? chip('klasse', '', !V.karte.f.klasse, 'Keine') : ''}${klassen().map(k => `<button class="chip" style="--c:${FARBEN[k.kopf.farbe]}" aria-pressed="${V.karte.f.klasse === k.id}" data-tu="wahl" data-n="klasse" data-w="${esc(k.id)}">${esc(k.kopf.titel)}</button>`).join('')}<button class="chip strich" data-tu="klasse-neu">Neue Klasse</button></div>`);
+const arten = a => `<div class="arten wisch">${[['lektion', 'Lektion'], ['todo', 'Todo'], ['merken', 'Nicht vergessen'], ['kapitel', 'Kapitel']].map(([w, t]) => `<button class="chip" aria-pressed="${a === w}" data-tu="neu" data-art="${w}">${t}</button>`).join('')}</div>`;
+const klassenWahl = (leer) => zeile('Klasse', `<div class="chips wisch">${leer ? chip('klasse', '', !V.karte.f.klasse, 'Keine') : ''}${klassen().map(k => `<button class="chip" style="--c:${FARBEN[k.kopf.farbe]}" aria-pressed="${V.karte.f.klasse === k.id}" data-tu="wahl" data-n="klasse" data-w="${esc(k.id)}">${esc(k.kopf.titel)}</button>`).join('')}<button class="chip strich" data-tu="klasse-neu">Neue Klasse</button></div>`);
 const tagWahl = () => { const f = V.karte.f, mo = montag(f.datum || V.mo); return zeile('Tag', `<div class="chips">${[0, 1, 2, 3, 4].map(i => chip('datum', plus(mo, i), f.datum === plus(mo, i), TK[i])).join('')}<input class="datum" data-f="datum" data-neu="1" type="date" aria-label="Datum" value="${esc(f.datum)}"></div>`); };
 const zeitWahl = () => zeile('Zeit', `<div class="chips"><input class="uhr" data-f="beginn" type="time" aria-label="Beginn" value="${esc(V.karte.f.beginn)}"><span>bis</span><input class="uhr" data-f="ende" type="time" aria-label="Ende" value="${esc(V.karte.f.ende)}"></div>`);
+const wannWahl = () => { const k = V.karte, f = k.f; return !schmal() || k.wannAuf || !tag(f.datum) || minu(f.beginn) == null || minu(f.ende) == null ? tagWahl() + zeitWahl() : zeile('Wann', `<button type="button" class="chip wann" data-tu="wann" aria-expanded="false">${TK[wtag(f.datum)]}, ${dk(f.datum)}, ${esc(f.beginn)} bis ${esc(f.ende)}</button>`); };
 const fehlerZ = () => V.karte.fehler ? `<p class="fehler" role="alert">${esc(V.karte.fehler)}</p>` : '';
 function themaWahl(ph) { // Kapitel nach Zeitraum, darunter nur dessen Lektionsthemen, das nächste noch offene zuerst
   const k = V.karte, f = k.f, alle = kapitelVon(f.klasse), an = gewaehlt(f), auf = k.alleKapitel || !an.length, zeig = auf ? alle : an;
@@ -211,9 +212,9 @@ function themaWahl(ph) { // Kapitel nach Zeitraum, darunter nur dessen Lektionst
 const dateiKnopf = (u, mehr = '') => { const g = liesGit(u); return `<button class="datei" data-tu="oeffne" data-u="${esc(u)}">${esc(nfc(g ? g.pfad.split('/').pop().replace(/\.pdf$/i, '') : u))}</button>${mehr}`; };
 
 const KARTEN = {
-  lektion_neu: k => kopf('Neu', 'Lektion') + (k.slot ? '' : arten('lektion')) + klassenWahl() + themaWahl(k.f.jede ? 'Darf auch leer bleiben' : 'Worum geht es?') + tagWahl() + zeitWahl() + (k.slot ? '' : zeile('Wiederholt', `<div class="chips">${chip('jede', '', !k.f.jede, 'Nur einmal')}${chip('jede', 'ja', k.f.jede, 'Jede Woche')}</div>`)) + fehlerZ() + `<div class="kn">${gelb('Eintragen', 'lektion-sichern')}${k.slot ? leise('Fällt aus', 'slot-aus') + leise('Ganze Reihe löschen', 'slot-weg') : ''}</div>`,
+  lektion_neu: k => kopf('Neu', 'Lektion') + (k.slot ? '' : arten('lektion')) + klassenWahl() + themaWahl(k.f.jede ? 'Darf auch leer bleiben' : 'Worum geht es?') + wannWahl() + (k.slot ? '' : zeile('Wiederholt', `<div class="chips seg">${chip('jede', '', !k.f.jede, 'Nur einmal')}${chip('jede', 'ja', k.f.jede, 'Jede Woche')}</div>`)) + fehlerZ() + `<div class="kn">${gelb('Eintragen', 'lektion-sichern')}${k.slot ? leise('Fällt aus', 'slot-aus') + leise('Ganze Reihe löschen', 'slot-weg') : ''}</div>`,
   lektion: k => { const l = S.hol(k.id); if (!l) return ''; return kopf(`${esc(kl(l).kopf.titel)}, ${TL[wtag(l.kopf.datum)]}, ${dk(l.kopf.datum)} um ${esc(l.kopf.beginn)}`, esc(l.kopf.titel)) + (S.hol(l.kopf.kapitel) ? `<p class="hin zumkap">${esc(S.hol(l.kopf.kapitel).kopf.titel)}</p>` : '') + `<div class="mats" style="--c:${farbe(l)}">${REI.map(m => `<div class="mz"><button class="mn" data-tu="material" data-id="${esc(l.id)}" data-m="${m}">${punkt(zustand(l, m))}${mName(l, m)}</button><div class="chips">${links(l, m).map(u => dateiKnopf(u)).join('')}</div></div>`).join('')}</div><div class="kn">${leise('Bearbeiten', 'lektion-aendern')}${leise('Löschen', 'weg')}</div>`; },
-  lektion_aendern: k => kopf('Bearbeiten', 'Lektion') + klassenWahl() + themaWahl('Worum geht es?') + tagWahl() + zeitWahl() + fehlerZ() + `<div class="kn">${gelb('Sichern', 'lektion-sichern')}</div>`,
+  lektion_aendern: k => kopf('Bearbeiten', 'Lektion') + klassenWahl() + themaWahl('Worum geht es?') + wannWahl() + fehlerZ() + `<div class="kn">${gelb('Sichern', 'lektion-sichern')}</div>`,
   todo: k => kopf(k.id ? 'Bearbeiten' : 'Neu', k.f.art === 'merken' ? 'Nicht vergessen' : 'Todo') + (k.id ? '' : arten(k.f.art)) + feld('titel', 'Was', k.f.art === 'merken' ? 'Zum Beispiel: Laptops reservieren' : 'Zum Beispiel: Prüfung korrigieren') + klassenWahl(1) + tagWahl() + fehlerZ() + `<div class="kn">${gelb(k.id ? 'Sichern' : 'Eintragen', 'todo-sichern')}${k.id ? leise('Löschen', 'weg') : ''}</div>`,
   klasse: k => kopf(k.id ? 'Bearbeiten' : 'Neu', 'Klasse') + feld('titel', 'Name', 'Zum Beispiel: 1A') + zeile('Fach', `<div class="chips">${faecher().map(f => chip('fach', f.id, k.f.fach === f.id, f.kopf.titel)).join('')}<button class="chip strich" data-tu="fach-neu">Neues Fach</button></div>`) + zeile('Farbe', `<div class="chips">${Object.keys(FARBEN).map(c => `<button class="farbe" style="--c:${FARBEN[c]}" aria-label="${FNAME[c]}" aria-pressed="${k.f.farbe === c}" data-tu="wahl" data-n="farbe" data-w="${c}"></button>`).join('')}</div>`) + fehlerZ() + `<div class="kn">${gelb('Sichern', 'klasse-sichern')}${k.id ? leise('Löschen', 'weg') : ''}</div>`,
   fach: k => kopf(k.id ? 'Bearbeiten' : 'Neu', 'Fach') + feld('titel', 'Name', 'Zum Beispiel: Mathematik') + feld('repo', 'Material', 'name/repo auf GitHub', 'text', 'autocapitalize="off" spellcheck="false"') + feld('projektname', 'Projekt', 'Name des Claude-Projekts') + feld('projekt', 'Link', 'https://claude.ai/code/project/…', 'url') + zeile('Tafel', `<div class="chips">${chip('bild', 'Folien', k.f.bild !== 'Tafelbild')}${chip('bild', 'Tafelbild', k.f.bild === 'Tafelbild')}</div>`) + fehlerZ() + `<div class="kn">${gelb('Sichern', 'fach-sichern')}${k.id ? leise('Löschen', 'weg') : ''}</div>`,
@@ -225,14 +226,14 @@ const KARTEN = {
   frage: k => kopf('', esc(k.t)) + `<p class="hin">${esc(k.s)}</p><div class="kn">${gelb(esc(k.ja), 'ja')}${leise('Abbrechen', 'zurueck')}</div>`,
   material: k => {
     const l = S.hol(k.id), m = k.m; if (!l) return '';
-    const n = mName(l, m), z = zustand(l, m), u = links(l, m), reiter = `<div class="reiter" style="--c:${farbe(l)}">${REI.map(x => `<button data-tu="material" data-id="${esc(l.id)}" data-m="${x}" aria-label="${mName(l, x)}" aria-pressed="${x === m}">${punkt(zustand(l, x))}</button>`).join('')}</div>`;
+    const n = mName(l, m), z = zustand(l, m), u = links(l, m), reiter = `<div class="reiter${da(l, 'planung') ? '' : ' vorher'}" style="--c:${farbe(l)}">${REI.map(x => `<button data-tu="material" data-id="${esc(l.id)}" data-m="${x}" aria-label="${mName(l, x)}" aria-pressed="${x === m}">${punkt(zustand(l, x))}<small>${x === 'planung' ? 'Planung' : mName(l, x)}</small></button>`).join('')}</div>`;
     let h = kopf(`${esc(kl(l).kopf.titel)}, ${esc(l.kopf.titel)}`, n, `<span style="--c:${farbe(l)}">${punkt(z === 'wartet' ? 'leer' : z)}</span>`);
     if (k.schau) return h + schau(k, l) + reiter;
     if (z === 'wartet') return h + `<p class="hin">Zuerst braucht es die Lektionsplanung.</p><div class="kn">${gelb('Zur Lektionsplanung', 'material', `data-id="${esc(l.id)}" data-m="planung"`)}</div>` + reiter;
     if (z === 'voll' && !k.um) { const w = REI.find(x => !da(l, x)); return h + (u.length ? `<div class="dateien">${u.map(x => `<div>${dateiKnopf(x, `<button class="weg" data-tu="loese" data-u="${esc(x)}" aria-label="Verknüpfung lösen">×</button>`)}</div>`).join('')}</div>` : `<p class="hin">${m === 'planung' ? 'Die Planung steht.' : 'Erledigt, ohne verknüpfte Datei.'}</p>`) + `<div class="kn">${w ? gelb('Weiter: ' + mName(l, w), 'material', `data-id="${esc(l.id)}" data-m="${w}"`) : gelb('Fertig', 'zu')}${leise('Ändern', 'um')}${leise(u.length ? 'Weitere Datei' : 'Datei verknüpfen', 'datei-wahl')}${u.length ? '' : leise('Wieder öffnen', 'offen')}</div>` + reiter; }
     const vo = VO[k.um ? 'um' : m === 'bild' ? n : m], w = vo.w;
     h += (vo.f || [['wu', 'Wünsche', 'Was ist dir wichtig?']]).map(x => text(...x)).join('');
-    if (w) h += zeile(w[0], `<div class="chips">${w[1].map(o => chip('w', o, w[2] ? (k.f.w || w[1][0]) === o : (k.f.w || []).includes(o))).join('')}</div>`);
+    if (w) h += zeile(w[0], `<div class="chips${w[2] ? ' seg' : ''}">${w[1].map(o => chip('w', o, w[2] ? (k.f.w || w[1][0]) === o : (k.f.w || []).includes(o))).join('')}</div>`);
     h += zeile('Dateien', `<div class="chips">${k.dt.map((x, i) => `<button class="chip" data-tu="anhang-weg" data-i="${i}" aria-label="${esc(x.name)} entfernen">${esc(x.name)} ×</button>`).join('')}<label class="chip strich">Anhängen<input type="file" multiple id="anhang"></label></div>`);
     return h + `<div class="kn">${gelb('Chat starten', 'schau')}${k.um ? leise('Zurück', 'um') : m === 'planung' ? leise('Planung steht', 'steht') : leise('Datei verknüpfen', 'datei-wahl')}</div>` + reiter;
   },
@@ -251,7 +252,8 @@ function auftrag(k, l) {
   if (S.hol(l.kopf.kapitel)) z.push('Kapitel: ' + S.hol(l.kopf.kapitel).kopf.titel);
   const vo = VO[k.um ? 'um' : m === 'bild' ? n : m];
   for (const [x, t] of vo.f || [['wu', 'Wünsche']]) if ((f[x] || '').trim()) z.push(t + ': ' + f[x].trim());
-  if (vo.w?.[2]) z.push('Kahoot: ' + (f.w && f.w !== 'Keines' ? f.w.replace('Am', 'am') : 'keines')); else if (vo.w && f.w?.length) z.push('Dazu: ' + f.w.join(', '));
+  if (m === 'planung' && !k.um && !(f.ziele || '').trim()) z.push('Schlage mir zuerst Lernziele vor.');
+  if (vo.w?.[2]) z.push('Kahoot: ' + (f.w && f.w !== 'Keines' ? 'am ' + f.w : 'keines')); else if (vo.w && f.w?.length) z.push('Dazu: ' + f.w.join(', '));
   const alt = k.um ? links(l, m) : m === 'planung' ? [] : links(l, 'planung'); for (const u of alt) { const g = liesGit(u); if (g) z.push((k.um ? 'Bisher: ' : 'Planung: ') + g.pfad); }
   if (fachVon(l).kopf.repo) z.push('Material-Repo: ' + fachVon(l).kopf.repo.split('/').pop());
   if (k.pfade?.length) z.push('Dateien: ' + k.pfade.join(', '));
@@ -299,7 +301,7 @@ function blattZu() { const z = V.blatt; V.blatt = null; schliesse(z); $('#blatt'
 
 /* ---------- Entwürfe der Vorlage bleiben auf dem Gerät ---------- */
 const eKey = k => 'entwurf ' + k.id + ' ' + k.m + (k.um ? ' um' : '');
-const entwurf = k => { try { return JSON.parse(localStorage.getItem(eKey(k))) || {}; } catch { return {}; } };
+const entwurf = k => { try { const f = JSON.parse(localStorage.getItem(eKey(k))) || {}; if (k.m === 'planung' && !k.um) { const alt = [f.thema, f.ein, f.wu].filter(Boolean); if (alt.length) f.idee = [f.idee, ...alt].filter(Boolean).join('\n'); delete f.thema; delete f.ein; delete f.wu; if (f.w) f.w = f.w.replace(/^Am /, ''); } return f; } catch { return {}; } };
 const merkeEntwurf = () => { const k = V.karte; if (k?.art === 'material') try { localStorage.setItem(eKey(k), JSON.stringify(k.f)); } catch {} };
 const anhaenge = new Map();
 const matKarte = (id, m, um) => { const k = {art: 'material', id, m, um, name: 'Material'}; k.f = entwurf(k); k.dt = anhaenge.get(eKey(k)) || []; karte(k); };
@@ -355,7 +357,7 @@ const T = {
   'lektion-sichern': () => {
     const k = V.karte, f = k.f, t = (f.titel || '').trim(), sag = x => { k.fehler = x; nochmal(); };
     if (!f.klasse) return sag('Wähle noch eine Klasse.'); if (!tag(f.datum)) return sag('Das Datum fehlt.');
-    if (minu(f.beginn) == null || minu(f.ende) == null || minu(f.ende) <= minu(f.beginn)) return sag('Prüfe die Zeit.'); if (!t && k.id) return ohneThema(k); if (!t && !f.jede) return sag('Gib noch ein Thema ein.');
+    if (minu(f.beginn) == null || minu(f.ende) == null || minu(f.ende) <= minu(f.beginn)) { k.wannAuf = 1; return sag('Prüfe die Zeit.'); } if (!t && k.id) return ohneThema(k); if (!t && !f.jede) return sag('Gib noch ein Thema ein.');
     const an = gewaehlt(f), mit = an.filter(x => themen(x).includes(t)); if (t && an.length > 1 && mit.length !== 1) return sag('Wähle noch das Kapitel.');
     const kap = mit[0] || an[0], fehlt = kap && t && !mit.length;
     if (k.id) { S.aendere(k.id, {...(kap || S.hol(k.id).kopf.kapitel ? {kapitel: kap?.id || ''} : {}), klasse: f.klasse, titel: t, datum: f.datum, beginn: f.beginn, ende: f.ende}); return karte({art: 'lektion', id: k.id, name: 'Lektion'}); }
@@ -382,6 +384,7 @@ const T = {
     const x = {titel: t, repo: r, projektname: (f.projektname || '').trim(), projekt: p.replace(/\?.*$/, ''), bild: f.bild}, id = k.id ? S.aendere(k.id, x).id : S.neu('fach', x).id; if (k.von?.art === 'klasse') k.von.f.fach = id; zurueck(); holeBlaetter();
   },
   'kapitel-wahl': e => { V.karte.f.kapitel = e.dataset.w; V.karte.alleKapitel = 0; V.karte.fehler = ''; nochmal(); },
+  wann: () => { V.karte.wannAuf = 1; nochmal(); },
   'kapitel-alle': () => { V.karte.alleKapitel = 1; nochmal(); },
   'thema-wahl': e => { const k = V.karte; k.f.titel = e.dataset.w; k.f.kapitel = e.dataset.k; k.fest = 1; k.fehler = ''; nochmal(); },
   'thema-weg': () => { V.karte.f.titel = ''; V.karte.fest = 0; nochmal(); }, 'thema-text': () => { V.karte.fest = 0; nochmal(); $('#f-titel').focus(); },

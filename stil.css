@@ -105,6 +105,7 @@ label.chip{cursor:pointer}
 .fehler{color:var(--rot);font-weight:600;margin-top:14px}.hin{color:var(--mut);font-size:17px;margin-top:8px}.hin b{color:var(--ink)}.hin.klein{font-size:15.5px;margin-top:14px}
 .auftrag{background:#f3ecdf;border-radius:28px;padding:20px 26px;font-size:17px;line-height:1.5;margin-top:12px;-webkit-user-select:text;user-select:text}
 .reiter{display:flex;gap:2px;margin:20px 0 0 -14px}.reiter button{width:46px;height:46px;border-radius:23px;display:grid;place-items:center}.reiter [aria-pressed=true]{background:var(--sand)}
+.reiter small{display:none}
 .mz{display:flex;gap:6px 14px;border-bottom:1.5px solid var(--linie);min-height:58px;align-items:center}.mz:last-child{border:0}.mn{width:190px;flex:none;min-height:56px;display:flex;gap:12px;align-items:center;font-size:18px;font-weight:600}.mn .pk{margin:0 6px}.mn .pk.wartet{margin:0 12px}
 .datei{min-height:44px;padding:10px 17px;border-radius:22px;background:var(--sand);font-weight:600;font-size:15.5px}
 .dateien{display:grid;gap:7px;margin-top:8px}.dateien div{display:flex;gap:4px;align-items:center}.dateien .datei{flex:0 1 auto}.weg{width:44px;height:44px;text-align:center;font-size:20px;color:var(--mut);border-radius:22px;flex:none}
@@ -136,7 +137,12 @@ label.chip{cursor:pointer}
  .leiste .mitte{min-width:0;padding:0 4px;font-size:15px}.leiste button{min-width:44px}.leiste .reit button{padding:0 6px;font-size:14.5px;height:44px;flex:1 1 auto}
  .tage{gap:4px}.tage button{flex:1;padding:0 2px;text-align:center;font-size:17px}.tage small{display:block;font-size:12.5px}.tz{grid-template-columns:minmax(0,1fr);padding:14px 20px 8px;border-radius:32px}.tk{font-size:29px}.tp{grid-column:1}
  #haupt.s-unterricht{height:auto}.unt{display:flex;flex-direction:column-reverse}.tafel{height:62dvh}.ring{width:100%;height:auto;background:none}.ring>div{width:100%;height:auto;display:flex;gap:10px;align-items:baseline;justify-content:center}.ring strong{font-size:30px}.ub{display:flex;flex-wrap:wrap;justify-content:center}.ub button{min-height:44px;padding:0 16px;font-size:15px}
- #karte{place-items:end center;padding-left:6px;padding-right:6px}.kk{padding:18px 22px 24px;border-radius:36px}.kk h1{font-size:30px}.zn{width:78px;font-size:15px}.ze{gap:8px}
+ #karte{place-items:end center;padding-left:6px;padding-right:6px}.kk{padding:16px 22px 0;border-radius:36px}.kk h1{font-size:30px;margin-bottom:10px}.kk>:last-child{padding-bottom:20px}.kk>.kn~.hin.klein{margin-top:0;padding-bottom:22px}.zi .chip{padding-top:7px;padding-bottom:7px;line-height:1.25}.ko{margin-bottom:4px}
+ .ze{display:block;padding:10px 0 4px;min-height:0}.zn{display:block;width:auto;font-size:14.5px;line-height:20px;padding:0}.zi p{padding:6px 0 8px}.zi>input,.zi>textarea{font-size:17px;min-height:46px;padding:9px 0 11px}.chips{padding:6px 0 8px}
+ .wisch{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -22px;padding-left:22px;padding-right:22px;scroll-padding:22px}.wisch::-webkit-scrollbar{display:none}.wisch>*{flex:none}.arten.wisch{margin-bottom:4px;padding-top:4px;padding-bottom:4px}
+ .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.seg .chip{justify-content:center;padding:0 4px}.wann{width:100%}
+ .kk>.kn{position:sticky;bottom:0;z-index:1;background:var(--hell);margin:6px -22px 0;padding:10px 22px 12px;gap:0 24px;justify-content:center}.kk>.kn .gelb{width:100%;justify-content:center;min-height:54px}.kk>.kn .leise{font-size:16px}.kk>.kn:last-child{padding-bottom:12px}
+ .reiter{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:6px -8px 0;gap:0}.reiter.vorher{display:none}.reiter button{width:auto;height:56px;border-radius:18px;align-content:center;justify-items:center;gap:5px}.reiter button .pk{margin:auto}.reiter small{display:block;font-size:11.5px;letter-spacing:-.01em;white-space:nowrap}
  .mz{flex-wrap:wrap;padding-bottom:4px}.mn{width:100%;min-height:48px}.mz .chips{padding:0 0 6px 44px}.mz .chips:empty{display:none}
  input,textarea{font-size:16px}
 }
