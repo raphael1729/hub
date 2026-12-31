@@ -121,7 +121,7 @@ function tagAnsicht() {
 const mini = l => { const f = l.typ === 'stunde', t = f ? kapitelAm(l.kopf.klasse, l.d).map(x => x.kopf.titel).join(' / ') : l.kopf.titel; return `<button class="mini${f ? ' plan' : bereit(l) ? ' bereit' : ''}" data-tu="${f ? 'slot' : 'lektion'}" data-id="${esc(l.id)}"${f ? ` data-d="${l.d}"` : ''}><b>${TK[wtag(datumVon(l))]}</b> ${esc(t || 'frei')}</button>`; };
 function phaseAnsicht() {
   const ph = hierPhase(); if (!ph) return ohnePhasen();
-  const drin = l => datumVon(l) >= ph.kopf.von && datumVon(l) <= ph.kopf.bis, alle = wochenVon(ph).map(mo => ({mo, q: inWoche(mo).filter(drin).sort(nachZeit)})), voll = alle.filter(w => w.q.length), w = voll.length ? voll : alle;
+  const drin = l => datumVon(l) >= ph.kopf.von && datumVon(l) <= ph.kopf.bis, alle = wochenVon(ph).map(mo => ({mo, q: inWoche(mo).filter(drin).sort(nachZeit)})), diese = montag(heute()), voll = alle.filter(x => x.q.length || x.mo <= diese), w = voll.some(x => x.q.length) ? voll : alle; // Vergangenes bleibt sichtbar, künftige leere Wochen sind Ferien
   const hat = k => w.some(x => x.q.some(l => l.kopf.klasse === k.id)), ks = klassen().some(hat) ? klassen().filter(hat) : klassen(), an = ks.find(k => k.id === V.kl) || ks[0], h = montag(heute());
   if (!an) return '<div class="nichts"><p>Lege zuerst eine Klasse an.</p></div>';
   const von = (x, k) => x.q.filter(l => l.kopf.klasse === k.id), c = k => `--c:${FARBEN[k.kopf.farbe] || FARBEN.ocker}`, wk = x => `<button class="wk${x.mo === h ? ' rot' : ''}" data-tu="zur-woche" data-d="${x.mo}" aria-label="Woche vom ${dk(x.mo)}">${dk(x.mo)}</button>`;
